@@ -224,7 +224,7 @@ const SESSION: PersistedSession = {
   startedAt: 1_000,
   deckIds: ['deck'],
   practiceIds: ['b'],
-  planCompleted: false,
+  planCompleted: true,
   mode: SessionMode.Practice,
   feedback: {
     exerciseId: 'b',

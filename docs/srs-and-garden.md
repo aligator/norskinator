@@ -44,7 +44,8 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
   stored as `practiceIds` and answered like a practice session (`isPractice`):
   no card review, no daily room used, practice reward. The session counts for
   the streak as soon as its scheduled part is done (`planCompleted`); the rest is
-  optional, so quitting there keeps the streak.
+  optional, so quitting there keeps the streak. A missed scheduled item is
+  re-queued ahead of the first free-practice item, so it never hides behind it.
 - There is always something to practise. When `buildSession` finds nothing
   (nothing due, no room for new items today), the store starts a session in mode
   `practice` (`buildPracticeSession`): random known items, no card is

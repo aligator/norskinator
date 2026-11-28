@@ -193,7 +193,7 @@ export interface SessionOutcome {
   readonly streakExtended: boolean;
 }
 
-/** Counts a finished session towards the daily streak. Quitting early never calls this. */
+/** Counts a session towards the daily streak once its scheduled part is done. Quitting before that never calls this. */
 export function recordSessionCompleted(progress: Progress, now: number, world: BadgeWorld = NO_WORLD): SessionOutcome {
   const today = dayKey(now);
   const streakDays = nextStreak(progress, today);

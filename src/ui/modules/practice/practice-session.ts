@@ -53,6 +53,8 @@ function soundFor(feedback: Feedback): SoundKind {
   return feedback.correct ? SoundKind.Correct : SoundKind.Wrong;
 }
 
+const PLAN_DONE_NOTE = 'Dagens økt er fullført. Resten er fri øving, du kan avslutte når du vil.';
+
 export class PracticeSession extends LitElement {
   static override properties = {
     confirmingQuit: { state: true },
@@ -179,7 +181,7 @@ export class PracticeSession extends LitElement {
         @quit=${this.#askQuit}
       ></session-top-bar>
       ${session.planCompleted
-        ? html`<p class="plan-done">Dagens økt er fullført. Resten er fri øving, du kan avslutte når du vil.</p>`
+        ? html`<p class="plan-done">${PLAN_DONE_NOTE}</p>`
         : nothing}
       <h2 class="sr-only" tabindex="-1" id="question-heading">
         Oppgave ${session.index + 1} av ${session.queue.length}
@@ -462,9 +464,15 @@ export class PracticeSession extends LitElement {
       return;
     }
 
+    const planWasCompleted = store.state.session?.planCompleted ?? false;
+
     stopSpeaking();
     announce(this, '');
     store.next();
+
+    if (!planWasCompleted && store.state.session?.planCompleted === true) {
+      announce(this, PLAN_DONE_NOTE);
+    }
   };
 
   #askQuit = (): void => {

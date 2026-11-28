@@ -343,10 +343,21 @@ export function isPractice(session: PracticeScope, exerciseId: string): boolean 
   return session.mode === SessionMode.Practice || session.practiceIds.includes(exerciseId);
 }
 
-/** Re-inserts a failed exercise a few steps later in the same session. */
-export function requeue<Item>(queue: readonly Item[], index: number, item: Item): Item[] {
+/**
+ * Re-inserts a failed exercise a few steps later in the same session. With
+ * `before`, it never lands behind the first later item that matches, so a
+ * missed scheduled item comes back ahead of the optional free practice.
+ */
+export function requeue<Item>(
+  queue: readonly Item[],
+  index: number,
+  item: Item,
+  before: (later: Item) => boolean = () => false,
+): Item[] {
   const next = [...queue];
-  const position = Math.min(index + 1 + REQUEUE_GAP, next.length);
+  const firstBlocked = next.findIndex((later, position) => position > index && before(later));
+  const limit = firstBlocked === -1 ? next.length : firstBlocked;
+  const position = Math.min(index + 1 + REQUEUE_GAP, limit);
 
   next.splice(position, 0, item);
 

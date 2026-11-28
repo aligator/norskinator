@@ -385,7 +385,9 @@ export class Store {
       garden,
       session: {
         ...session,
-        queue: requeued ? requeue(session.queue, session.index, exercise) : session.queue,
+        queue: requeued
+          ? requeue(session.queue, session.index, exercise, (later) => !practice && isPractice(session, later.id))
+          : session.queue,
         requeuedIds: requeued ? [...session.requeuedIds, exercise.id] : session.requeuedIds,
         answered: session.answered + 1,
         correct: session.correct + (correct ? 1 : 0),

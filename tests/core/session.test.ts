@@ -364,6 +364,14 @@ describe('requeue', () => {
     expect(next.map((item) => item.id)).toEqual(['a', 'b', 'c', 'd', 'a', 'e']);
   });
 
+  it('stays ahead of the first item it must not pass', () => {
+    const queue = [exercise('a'), exercise('b'), exercise('c'), exercise('d'), exercise('e')];
+
+    const next = requeue(queue, 0, queue[0]!, (later) => later.id === 'c');
+
+    expect(next.map((item) => item.id)).toEqual(['a', 'b', 'a', 'c', 'd', 'e']);
+  });
+
   it('appends at the end when the queue is nearly over', () => {
     const queue = [exercise('a'), exercise('b')];
 
