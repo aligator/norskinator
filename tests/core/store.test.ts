@@ -790,6 +790,53 @@ describe('top-up with free practice', () => {
     expect(store.state.cards['a']).toBe(before);
   });
 
+  it('counts the session for the streak once the scheduled part is done', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+    const before = store.state.progress.lastSessionDay;
+
+    store.answer('i');
+    store.next();
+
+    expect(store.state.progress.lastSessionDay).not.toBe(before);
+    expect(store.state.progress.streakDays).toBe(2);
+    expect(store.state.session?.planCompleted).toBe(true);
+    expect(store.state.session?.completed).toBe(false);
+    expect(store.currentExercise?.id).toBe('a');
+  });
+
+  it('counts a missed scheduled item only once it is answered right', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+    const before = store.state.progress.lastSessionDay;
+
+    store.answer('på');
+    store.next();
+
+    // The retry comes ahead of the free practice, not behind it.
+    expect(store.currentExercise?.id).toBe('b');
+    expect(store.state.progress.lastSessionDay).toBe(before);
+    expect(store.state.session?.planCompleted).toBe(false);
+
+    store.answer('i');
+    store.next();
+
+    expect(store.state.session?.planCompleted).toBe(true);
+    expect(store.state.progress.streakDays).toBe(2);
+    expect(store.currentExercise?.id).toBe('a');
+  });
+
+  it('counts the streak once only when the free practice is finished too', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+
+    store.answer('i');
+    store.next();
+    store.answer('i');
+    store.next();
+
+    expect(store.state.session?.completed).toBe(true);
+    expect(store.state.session?.streakExtended).toBe(true);
+    expect(store.state.progress.streakDays).toBe(2);
+  });
+
   it('still reviews the new item of the session normally', async () => {
     const { store } = await secondDay([item('a'), item('b'), item('c')]);
 
