@@ -34,6 +34,15 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
   to what is available today (a backlog never keeps new items out, new items
   never crowd out reviews), then deals each kind round-robin across decks.
   One deck's backlog never crowds out the others.
+- New items are spread across the variants of a deck (`pickFresh`): each pick
+  comes from the group (the item's first tag: preposition, form category, rule,
+  tense) the learner has met least, ties at random, easiest level first within
+  the group. Rare variants therefore appear at once instead of after the common
+  ones are exhausted.
+- A scheduled session shorter than `sessionSize` is topped up with free
+  practice (`buildTopUp`): known items not already in the session. They are
+  stored as `practiceIds` and answered like a practice session (`isPractice`):
+  no card review, no daily room used, practice reward.
 - There is always something to practise. When `buildSession` finds nothing
   (nothing due, no room for new items today), the store starts a session in mode
   `practice` (`buildPracticeSession`): random known items, no card is

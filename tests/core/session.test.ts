@@ -25,7 +25,22 @@ function sequence(values: readonly number[]): () => number {
   };
 }
 
-function exercise(id: string, level: 1 | 2 | 3 = 1, deckId = 'deck'): Exercise {
+/** A small seeded generator: the same seed gives the same session every run. */
+function seeded(seed: number): () => number {
+  let state = seed;
+
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+function exercise(id: string, level: 1 | 2 | 3 = 1, deckId = 'deck', tag = 'i'): Exercise {
   return {
     kind: ExerciseKind.MultipleChoice,
     id,
@@ -34,12 +49,17 @@ function exercise(id: string, level: 1 | 2 | 3 = 1, deckId = 'deck'): Exercise {
     answer: 'i',
     options: ['i', 'på', 'til', 'av'],
     level,
-    tags: ['i'],
+    tags: [tag],
   };
 }
 
 function countInDeck(queue: readonly Exercise[], deckId: string): number {
   return queue.filter((item) => item.deckId === deckId).length;
+}
+
+/** A card the learner has met that is not due for a while, so it only counts as seen. */
+function metCard(id: string, deckId = 'deck'): CardState {
+  return { ...createCard(id, deckId, NOW), due: NOW + 30 * DAY_MS };
 }
 
 function cardsOf(entries: readonly CardState[]): Record<string, CardState> {
@@ -113,6 +133,71 @@ describe('buildSession', () => {
 
     expect(queue.some((item) => item.id.startsWith('corpus-'))).toBe(true);
     expect(queue.some((item) => item.id.startsWith('authored-'))).toBe(true);
+  });
+
+  describe('new items across variants', () => {
+    /** A common variant with many easy items, and rare ones that only have harder items. */
+    function skewedPool(): Exercise[] {
+      const common = Array.from({ length: 200 }, (_unused, index) => exercise(`i${index}`, 1, 'deck', 'i'));
+      const rare = ['bak', 'blant', 'foran', 'hos', 'mellom', 'ved'].flatMap((tag) =>
+        Array.from({ length: 8 }, (_unused, index) => exercise(`${tag}${index}`, 2, 'deck', tag)),
+      );
+
+      return [...common, ...rare];
+    }
+
+    it('introduces every unseen variant before another item of one already met', () => {
+      const pool = skewedPool();
+      const met = cardsOf(
+        pool.filter((item) => item.tags[0] === 'i').slice(0, 5).map((item) => metCard(item.id)),
+      );
+
+      const queue = buildSession(pool, met, { newLeft: 6, reviewsLeft: 1000, random: seeded(1) }, NOW);
+
+      expect(queue.map((item) => item.tags[0]).sort()).toEqual(['bak', 'blant', 'foran', 'hos', 'mellom', 'ved']);
+    });
+
+    it('reaches every variant within a few days, whatever the random numbers', () => {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const pool = skewedPool();
+        const random = seeded(seed);
+        let cards: Record<string, CardState> = {};
+
+        // Two new items a day, as with a small daily limit shared between decks.
+        for (let day = 0; day < 4; day += 1) {
+          const queue = buildSession(pool, cards, { newLeft: 2, reviewsLeft: 1000, random }, NOW);
+
+          cards = { ...cards, ...cardsOf(queue.map((item) => metCard(item.id))) };
+        }
+
+        const variants = new Set(pool.filter((item) => cards[item.id] !== undefined).map((item) => item.tags[0]));
+
+        expect(variants.size).toBe(7);
+      }
+    });
+
+    it('still serves reviews that are due alongside the spread of new items', () => {
+      const pool = skewedPool();
+      const due = { ...createCard('i0', 'deck', NOW), due: NOW - DAY_MS };
+
+      const queue = buildSession(pool, cardsOf([due]), { newLeft: 3, reviewsLeft: 1000, random: seeded(7) }, NOW);
+
+      expect(queue.map((item) => item.id)).toContain('i0');
+      expect(new Set(queue.filter((item) => item.id !== 'i0').map((item) => item.tags[0])).size).toBe(3);
+    });
+
+    it('keeps variants of different decks apart even when their names match', () => {
+      const pool = [
+        ...Array.from({ length: 5 }, (_unused, index) => exercise(`a${index}`, 1, 'first', 'same')),
+        ...Array.from({ length: 5 }, (_unused, index) => exercise(`b${index}`, 1, 'second', 'same')),
+      ];
+      const met = cardsOf([metCard('a0', 'first')]);
+
+      const queue = buildSession(pool, met, { newLeft: 2, reviewsLeft: 1000, random: seeded(5) }, NOW);
+
+      expect(countInDeck(queue, 'second')).toBe(1);
+      expect(countInDeck(queue, 'first')).toBe(1);
+    });
   });
 
   it('splits new material evenly across decks', () => {

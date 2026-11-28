@@ -585,6 +585,7 @@ export interface PersistedSession {
   readonly startedAt: number;
   readonly deckIds: readonly string[];
   readonly mode: SessionMode;
+  readonly practiceIds: readonly string[];
   readonly feedback: PersistedFeedback | null;
 }
 
@@ -747,6 +748,7 @@ export function parseSession(raw: string | null): PersistedSession | null {
     startedAt,
     deckIds: readStringArray(parsed['deckIds']),
     mode: readEnum(parsed['mode'], SessionMode, SessionMode.Review),
+    practiceIds: readStringArray(parsed['practiceIds']),
     feedback: parseFeedback(parsed['feedback']),
   };
 }

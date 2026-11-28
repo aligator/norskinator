@@ -13,8 +13,8 @@ export const SESSION_SIZE = 20;
 /** How many other items a failed exercise is pushed back by. */
 const REQUEUE_GAP = 3;
 
-/** New material is sampled from a window this many times the slot count. */
-const FRESH_WINDOW_FACTOR = 6;
+/** Within a group, new material is sampled from this many of its easiest unseen items. */
+const FRESH_WINDOW = 6;
 
 export interface SessionOptions extends DailyRoom {
   readonly sessionSize?: number;
@@ -175,15 +175,69 @@ function allocateSlots(
 }
 
 /**
- * Easiest material first, but sampled from a window so sessions still vary.
- * Shuffling before the (stable) level sort mixes a deck's pools within a
- * level; otherwise the pool loaded first would fill every window.
+ * The variant an item belongs to: its first tag (the preposition, the form
+ * category, the word-order rule, the tense), per deck.
  */
-function pickEasiest<Item extends ItemMeta>(items: readonly Item[], count: number, random: () => number): Item[] {
-  const byLevel = sample(items, items.length, random).sort((left, right) => left.level - right.level);
-  const window = byLevel.slice(0, count * FRESH_WINDOW_FACTOR);
+function groupOf(item: ItemMeta): string {
+  return `${item.deckId}:${item.tags[0] ?? ''}`;
+}
 
-  return sample(window, count, random);
+/** How many items of each group the learner has already met. */
+function seenByGroup(items: readonly ItemMeta[], cards: Readonly<Record<string, CardState>>): Map<string, number> {
+  const seen = new Map<string, number>();
+
+  for (const item of items) {
+    if (cards[item.id] !== undefined) {
+      seen.set(groupOf(item), (seen.get(groupOf(item)) ?? 0) + 1);
+    }
+  }
+
+  return seen;
+}
+
+/**
+ * Picks `count` unseen items, always from the group the learner has met least
+ * (ties broken at random), so every variant is introduced soon instead of
+ * after the common ones are exhausted. Inside the group the easiest items come
+ * first, sampled from a small window so sessions still vary.
+ */
+function pickFresh<Item extends ItemMeta>(
+  fresh: readonly Item[],
+  seen: ReadonlyMap<string, number>,
+  count: number,
+  random: () => number,
+): Item[] {
+  const groups = new Map<string, Item[]>();
+
+  // Shuffling before the (stable) level sort mixes a group's pools within a level.
+  for (const item of sample(fresh, fresh.length, random).sort((left, right) => left.level - right.level)) {
+    groups.set(groupOf(item), [...(groups.get(groupOf(item)) ?? []), item]);
+  }
+
+  const met = new Map(seen);
+  const picked: Item[] = [];
+
+  while (picked.length < count && groups.size > 0) {
+    const least = Math.min(...[...groups.keys()].map((group) => met.get(group) ?? 0));
+    const candidates = [...groups.keys()].filter((group) => (met.get(group) ?? 0) === least);
+    const group = sample(candidates, 1, random)[0]!;
+
+    const members = groups.get(group)!;
+    const item = sample(members.slice(0, FRESH_WINDOW), 1, random)[0]!;
+
+    picked.push(item);
+    met.set(group, least + 1);
+
+    const rest = members.filter((member) => member !== item);
+
+    if (rest.length === 0) {
+      groups.delete(group);
+    } else {
+      groups.set(group, rest);
+    }
+  }
+
+  return picked;
 }
 
 /** Mixes new items into the review stream rather than appending them. */
@@ -225,10 +279,12 @@ export function buildSession<Item extends ItemMeta>(
   const start = Math.min(Math.floor(random() * pools.length), Math.max(pools.length - 1, 0));
   const quotas = allocateSlots(pools, size, options.newLeft, start);
 
-  // Levels of different decks are not comparable, so difficulty is ranked within each deck.
   const chosenReviews = new Set(pools.flatMap((pool, index) => pool.due.slice(0, quotas[index]!.due)));
   const reviewPart = split.due.filter((item) => chosenReviews.has(item));
-  const freshPart = pools.flatMap((pool, index) => pickEasiest(pool.fresh, quotas[index]!.fresh, random));
+
+  // Levels of different decks are not comparable, so difficulty is ranked within each group of a deck.
+  const seen = seenByGroup(items, cards);
+  const freshPart = pools.flatMap((pool, index) => pickFresh(pool.fresh, seen, quotas[index]!.fresh, random));
 
   return interleave(reviewPart, freshPart, random);
 }
@@ -255,6 +311,36 @@ export function buildPracticeSession<Item extends ItemMeta>(
   const pool = known.length > 0 ? known : items;
 
   return sample(pool, options.sessionSize ?? SESSION_SIZE, options.random ?? Math.random);
+}
+
+/**
+ * Free practice that tops up a scheduled session which is shorter than the
+ * learner's session size: known items only (never a new one beyond today's
+ * limit), none that the session already holds. Fewer come back when the decks
+ * hold fewer known items than `count`.
+ */
+export function buildTopUp<Item extends ItemMeta>(
+  items: readonly Item[],
+  cards: Readonly<Record<string, CardState>>,
+  taken: ReadonlySet<string>,
+  count: number,
+  random: () => number,
+): Item[] {
+  const candidates = items.filter((item) => cards[item.id] !== undefined && !taken.has(item.id));
+
+  return sample(candidates, count, random);
+}
+
+/** The slice of a session that decides whether an answer is free practice. */
+export interface PracticeScope {
+  readonly mode: SessionMode;
+  /** Items of a review session that are free practice: the top-up. */
+  readonly practiceIds: readonly string[];
+}
+
+/** A practice answer changes no card, uses up no daily room and pays only the practice reward. */
+export function isPractice(session: PracticeScope, exerciseId: string): boolean {
+  return session.mode === SessionMode.Practice || session.practiceIds.includes(exerciseId);
 }
 
 /** Re-inserts a failed exercise a few steps later in the same session. */
