@@ -772,6 +772,20 @@ describe('top-up with free practice', () => {
     expect(store.state.feedback?.plantAfter).toEqual(store.state.feedback?.plantBefore);
   });
 
+  it('asks for no rating of a top-up item even with manual rating on', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+    const before = store.state.cards['a'];
+
+    store.updateSettings({ manualRating: true });
+    store.answer('i');
+    store.rate(Grade.Good);
+    store.next();
+    store.answer('i');
+
+    expect(store.state.feedback?.ratingOptions).toBeNull();
+    expect(store.state.cards['a']).toBe(before);
+  });
+
   it('still reviews the new item of the session normally', async () => {
     const { store } = await secondDay([item('a'), item('b'), item('c')]);
 

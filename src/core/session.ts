@@ -415,6 +415,8 @@ export interface SessionPreview {
   readonly due: number;
   /** Unseen exercises the next session will introduce. */
   readonly fresh: number;
+  /** Free practice that tops up the session; 0 when nothing is scheduled (the session is then all practice). */
+  readonly practice: number;
   /** Unseen exercises left in total, for offering an extra session. */
   readonly unseen: number;
   /** Due cards that today's review limit allows, which can exceed one session. */
@@ -443,9 +445,14 @@ export function sessionPreview(
   const sessionDue = quotas.reduce((sum, quota) => sum + quota.due, 0);
   const sessionFresh = quotas.reduce((sum, quota) => sum + quota.fresh, 0);
 
+  const scheduled = sessionDue + sessionFresh;
+  const known = items.filter((item) => cards[item.id] !== undefined).length;
+  const practice = scheduled === 0 ? 0 : Math.max(0, Math.min((options.sessionSize ?? SESSION_SIZE) - scheduled, known - sessionDue));
+
   return {
     due: sessionDue,
     fresh: sessionFresh,
+    practice,
     unseen: split.fresh.length,
     totalDue: split.due.length,
     heldBack: everyDue - split.due.length,

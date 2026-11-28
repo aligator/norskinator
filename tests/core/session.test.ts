@@ -187,16 +187,18 @@ describe('buildSession', () => {
     });
 
     it('keeps variants of different decks apart even when their names match', () => {
-      const pool = [
-        ...Array.from({ length: 5 }, (_unused, index) => exercise(`a${index}`, 1, 'first', 'same')),
-        ...Array.from({ length: 5 }, (_unused, index) => exercise(`b${index}`, 1, 'second', 'same')),
+      const first = [
+        ...Array.from({ length: 4 }, (_unused, index) => exercise(`a${index}`, 1, 'first', 'same')),
+        ...Array.from({ length: 4 }, (_unused, index) => exercise(`c${index}`, 1, 'first', 'other')),
       ];
-      const met = cardsOf([metCard('a0', 'first')]);
+      const second = Array.from({ length: 4 }, (_unused, index) => exercise(`b${index}`, 1, 'second', 'same'));
+      const met = cardsOf(second.map((item) => metCard(item.id, 'second')));
 
-      const queue = buildSession(pool, met, { newLeft: 2, reviewsLeft: 1000, random: seeded(5) }, NOW);
+      // Seen items of another deck's «same» must not count for this deck's «same».
+      const queue = buildSession([...first, ...second], met, { newLeft: 2, reviewsLeft: 1000, random: seeded(5) }, NOW);
+      const picked = queue.filter((item) => item.deckId === 'first').map((item) => item.tags[0]);
 
-      expect(countInDeck(queue, 'second')).toBe(1);
-      expect(countInDeck(queue, 'first')).toBe(1);
+      expect(picked.sort()).toEqual(['other', 'same']);
     });
   });
 
@@ -410,6 +412,17 @@ describe('shuffleOptions', () => {
 });
 
 describe('sessionPreview', () => {
+  it('counts the free practice that tops the session up', () => {
+    const pool = Array.from({ length: 30 }, (_unused, index) => exercise(`e${index}`));
+    const later = (id: string): CardState => ({ ...createCard(id, 'deck', NOW), due: NOW + DAY_MS });
+    const due = { ...createCard('e0', 'deck', NOW), due: NOW - DAY_MS };
+    const cards = cardsOf([due, later('e1'), later('e2')]);
+
+    const preview = sessionPreview(pool, cards, { newLeft: 1, reviewsLeft: 1000 }, NOW);
+
+    expect(preview).toMatchObject({ due: 1, fresh: 1, practice: 2 });
+  });
+
   it('matches what buildSession picks', () => {
     const pool = Array.from({ length: 30 }, (_unused, index) => exercise(`e${index}`));
     const due = { ...createCard('e0', 'deck', NOW), due: NOW - DAY_MS };
@@ -418,7 +431,7 @@ describe('sessionPreview', () => {
     const preview = sessionPreview(pool, cards, { newLeft: 5, reviewsLeft: 1000 }, NOW);
     const queue = buildSession(pool, cards, { newLeft: 5, reviewsLeft: 1000, random: () => 0 }, NOW);
 
-    expect(preview).toEqual({ due: 1, fresh: 5, unseen: 29, totalDue: 1, heldBack: 0, newLeft: 5 });
+    expect(preview).toEqual({ due: 1, fresh: 5, practice: 0, unseen: 29, totalDue: 1, heldBack: 0, newLeft: 5 });
     expect(queue).toHaveLength(preview.due + preview.fresh);
   });
 

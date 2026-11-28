@@ -233,17 +233,17 @@ export class Store {
 
     // Nothing to review and no room for seeds still leaves something to practise.
     const mode = scheduled.length > 0 ? SessionMode.Review : SessionMode.Practice;
-    const topUp =
-      mode === SessionMode.Review
-        ? buildTopUp(
-            pool,
-            this.#state.cards,
-            new Set(scheduled.map((item) => item.id)),
-            (options.sessionSize ?? SESSION_SIZE) - scheduled.length,
-            this.#random,
-          )
-        : [];
-    const picked = mode === SessionMode.Review ? [...scheduled, ...topUp] : buildPracticeSession(pool, this.#state.cards, options);
+    let picked = scheduled;
+    let topUp: PlayableItem[] = [];
+
+    if (mode === SessionMode.Review) {
+      const taken = new Set(scheduled.map((item) => item.id));
+
+      topUp = buildTopUp(pool, this.#state.cards, taken, (options.sessionSize ?? SESSION_SIZE) - scheduled.length, this.#random);
+      picked = [...scheduled, ...topUp];
+    } else {
+      picked = buildPracticeSession(pool, this.#state.cards, options);
+    }
 
     const queue = picked.flatMap((item) => {
       const exercise = presentItem(item, this.#state.settings.taskWeights, this.#random);
