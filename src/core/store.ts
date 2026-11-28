@@ -14,7 +14,6 @@ import {
   buildPracticeSession,
   buildTopUp,
   buildSession,
-  canRequeue,
   isPractice,
   requeue,
   SESSION_SIZE,
@@ -83,8 +82,6 @@ export interface SessionState {
   readonly xpEarned: number;
   readonly bestCombo: number;
   readonly badgesEarned: readonly string[];
-  /** One entry per re-queue so far; see `canRequeue`. */
-  readonly requeuedIds: readonly string[];
   /** Set once the queue is worked through; quitting early leaves it false. */
   readonly completed: boolean;
   readonly streakExtended: boolean;
@@ -268,7 +265,6 @@ export class Store {
         xpEarned: 0,
         bestCombo: 0,
         badgesEarned: [],
-        requeuedIds: [],
         completed: false,
         streakExtended: false,
         seedsSown: 0,
@@ -374,16 +370,13 @@ export class Store {
     const plantAfter = plantOf(card);
     const change = plantChange(plantBefore, plantAfter);
 
-    const requeued = !correct && canRequeue(session.requeuedIds, exercise.id);
-
     this.#patch({
       cards,
       progress,
       garden,
       session: {
         ...session,
-        queue: requeued ? requeue(session.queue, session.index, exercise) : session.queue,
-        requeuedIds: requeued ? [...session.requeuedIds, exercise.id] : session.requeuedIds,
+        queue: correct ? session.queue : requeue(session.queue, session.index, exercise),
         answered: session.answered + 1,
         correct: session.correct + (correct ? 1 : 0),
         xpEarned: session.xpEarned + outcome.xpGained,

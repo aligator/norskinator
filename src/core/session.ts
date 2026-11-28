@@ -343,7 +343,7 @@ export function isPractice(session: PracticeScope, exerciseId: string): boolean 
   return session.mode === SessionMode.Practice || session.practiceIds.includes(exerciseId);
 }
 
-/** Re-inserts a failed exercise a few steps later in the same session. */
+/** Re-inserts a failed exercise a few steps later in the same session; it keeps coming back until answered right. */
 export function requeue<Item>(queue: readonly Item[], index: number, item: Item): Item[] {
   const next = [...queue];
   const position = Math.min(index + 1 + REQUEUE_GAP, next.length);
@@ -351,16 +351,6 @@ export function requeue<Item>(queue: readonly Item[], index: number, item: Item)
   next.splice(position, 0, item);
 
   return next;
-}
-
-/** A failed exercise comes back this many times per session at most, so misses cannot grow the queue forever. */
-export const MAX_REQUEUES_PER_EXERCISE = 1;
-
-/** `requeuedIds` lists one entry per re-queue that already happened in the session. */
-export function canRequeue(requeuedIds: readonly string[], exerciseId: string): boolean {
-  const count = requeuedIds.filter((id) => id === exerciseId).length;
-
-  return count < MAX_REQUEUES_PER_EXERCISE;
 }
 
 /**
