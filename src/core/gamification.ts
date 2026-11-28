@@ -91,7 +91,7 @@ const XP_PER_COMBO_STEP = 1;
 const MAX_COMBO_BONUS = 5;
 export const XP_GOAL_BONUS = 50;
 
-/** A practice session repeats known items at will, so an answer pays a token amount and no combo bonus. */
+/** A practice session repeats known items at will, so its base amount is a token one; the combo bonus is the same as in a review. */
 export const PRACTICE_XP_CORRECT = 1;
 
 /** Local calendar day, not UTC: the streak follows the learner's own clock. */
@@ -147,7 +147,7 @@ function nextStreak(progress: Progress, today: string): number {
 /**
  * `world` is the state after this answer, for badges about the garden and the
  * shop. A practice answer counts towards the daily goal like any other, but
- * pays only {@link PRACTICE_XP_CORRECT} itself.
+ * its base amount is only {@link PRACTICE_XP_CORRECT}; the combo bonus is the same.
  */
 export function recordAnswer(
   progress: Progress,
@@ -163,7 +163,8 @@ export function recordAnswer(
   const combo = correct ? progress.combo + 1 : 0;
 
   const comboBonus = correct ? Math.min((combo - 1) * XP_PER_COMBO_STEP, MAX_COMBO_BONUS) : 0;
-  const answerXp = mode === SessionMode.Practice ? PRACTICE_XP_CORRECT : BASE_XP_CORRECT + comboBonus;
+  const baseXp = mode === SessionMode.Practice ? PRACTICE_XP_CORRECT : BASE_XP_CORRECT;
+  const answerXp = baseXp + comboBonus;
   const goalJustReached = correct && answersToday >= progress.dailyGoal && progress.goalReachedDay !== today;
 
   const xpGained = (correct ? answerXp : 0) + (goalJustReached ? XP_GOAL_BONUS : 0);

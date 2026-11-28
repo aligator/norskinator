@@ -107,10 +107,19 @@ describe('recordAnswer', () => {
     expect(right.goalJustReached).toBe(true);
   });
 
-  it('pays a practice answer the token amount without combo bonus', () => {
+  it('pays a practice answer the token amount plus the same combo bonus as a review', () => {
+    const atCombo = (combo: number): number =>
+      recordAnswer(withProgress({ combo, lastActiveDay: dayKey(DAY_ONE) }), true, DAY_ONE, undefined, SessionMode.Practice)
+        .xpGained;
+
+    expect(atCombo(0)).toBe(PRACTICE_XP_CORRECT);
+    expect(atCombo(4)).toBe(PRACTICE_XP_CORRECT + 4);
+    expect(atCombo(100)).toBe(PRACTICE_XP_CORRECT + 5);
+  });
+
+  it('pays nothing for a wrong practice answer', () => {
     const onCombo = withProgress({ combo: 4, lastActiveDay: dayKey(DAY_ONE) });
 
-    expect(recordAnswer(onCombo, true, DAY_ONE, undefined, SessionMode.Practice).xpGained).toBe(PRACTICE_XP_CORRECT);
     expect(recordAnswer(onCombo, false, DAY_ONE, undefined, SessionMode.Practice).xpGained).toBe(0);
   });
 

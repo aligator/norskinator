@@ -300,7 +300,8 @@ describe('Store', () => {
 
     expect(store.state.cards).toBe(cards);
     expect(store.state.garden).toBe(garden);
-    expect(store.state.progress.xp - xpBefore).toBe(PRACTICE_XP_CORRECT);
+    // One earlier right answer, so the practice answer is second in the streak: base 1 plus a bonus of 1.
+    expect(store.state.progress.xp - xpBefore).toBe(PRACTICE_XP_CORRECT + 1);
     expect(store.state.feedback?.plantAfter).toEqual(store.state.feedback?.plantBefore);
     expect(store.state.progress).toMatchObject({ newToday: 1, reviewsToday: 0 });
     expect(store.state.session?.seedsSown).toBe(0);
@@ -753,7 +754,7 @@ describe('top-up with free practice', () => {
     expect(store.state.session?.practiceIds).toEqual(['a']);
   });
 
-  it('leaves the card of a top-up item alone and pays only the practice reward', async () => {
+  it('leaves the card of a top-up item alone and pays the practice reward', async () => {
     const { store } = await secondDay([item('a'), item('b'), item('c')]);
     const before = store.state.cards['a'];
     const xpBefore = store.state.progress.xp;
@@ -768,7 +769,8 @@ describe('top-up with free practice', () => {
 
     const gained = store.state.feedback?.xpGained;
 
-    expect(gained).toBe(PRACTICE_XP_CORRECT);
+    // Third right answer in a row: base 1 plus a bonus of 2.
+    expect(gained).toBe(PRACTICE_XP_CORRECT + 2);
     expect(store.state.feedback?.plantAfter).toEqual(store.state.feedback?.plantBefore);
   });
 
