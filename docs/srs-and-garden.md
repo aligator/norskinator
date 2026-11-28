@@ -47,7 +47,8 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
   (nothing due, no room for new items today), the store starts a session in mode
   `practice` (`buildPracticeSession`): random known items, no card is
   reviewed, no seed sown, nothing counted against the limits, so plants neither grow nor wilt. A correct answer
-  pays only `PRACTICE_XP_CORRECT` (no combo bonus), but counts towards the
+  pays `PRACTICE_XP_CORRECT` (1) instead of the base 10, plus the same combo
+  bonus as a review (+1 per answer in the streak, up to +5), and counts towards the
   daily goal and its bonus; a completed practice session keeps the streak.
 - XP is pure gamification and only grows. The UI calls it money («kr», `formatMoney`);
   code and stored data keep the name `xp`. There are no levels; the badges
