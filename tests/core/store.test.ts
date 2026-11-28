@@ -727,3 +727,77 @@ describe('Store', () => {
     });
   });
 });
+
+describe('top-up with free practice', () => {
+  const DAY_MS = 86_400_000;
+
+  /** Day one introduces `a`; on day two `a` is known but not due, so it can only top up the session. */
+  async function secondDay(exercises: readonly DataItem[]): Promise<Harness> {
+    const harness = await createHarness(exercises);
+
+    harness.store.updateSettings({ newPerDay: 1, sessionSize: 5 });
+    harness.store.startSession();
+    harness.store.answer('i');
+    harness.store.next();
+    harness.setNow(NOW + DAY_MS);
+    harness.store.startSession();
+
+    return harness;
+  }
+
+  it('fills a short session with known items that are not due', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+
+    expect(store.state.session?.mode).toBe(SessionMode.Review);
+    expect(store.state.session?.queue.map((exercise) => exercise.id)).toEqual(['b', 'a']);
+    expect(store.state.session?.practiceIds).toEqual(['a']);
+  });
+
+  it('leaves the card of a top-up item alone and pays only the practice reward', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+    const before = store.state.cards['a'];
+    const xpBefore = store.state.progress.xp;
+
+    store.answer('i');
+    store.next();
+    store.answer('i');
+
+    expect(store.state.cards['a']).toBe(before);
+    expect(store.state.progress.xp - xpBefore).toBeGreaterThan(PRACTICE_XP_CORRECT);
+    expect(store.state.progress).toMatchObject({ newToday: 1, reviewsToday: 0 });
+
+    const gained = store.state.feedback?.xpGained;
+
+    expect(gained).toBe(PRACTICE_XP_CORRECT);
+    expect(store.state.feedback?.plantAfter).toEqual(store.state.feedback?.plantBefore);
+  });
+
+  it('asks for no rating of a top-up item even with manual rating on', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+    const before = store.state.cards['a'];
+
+    store.updateSettings({ manualRating: true });
+    store.answer('i');
+    store.rate(Grade.Good);
+    store.next();
+    store.answer('i');
+
+    expect(store.state.feedback?.ratingOptions).toBeNull();
+    expect(store.state.cards['a']).toBe(before);
+  });
+
+  it('still reviews the new item of the session normally', async () => {
+    const { store } = await secondDay([item('a'), item('b'), item('c')]);
+
+    store.answer('i');
+
+    expect(store.state.cards['b']?.reps).toBe(1);
+    expect(store.state.progress.newToday).toBe(1);
+  });
+
+  it('uses only what exists when the decks hold fewer known items than the session size', async () => {
+    const { store } = await secondDay([item('a'), item('b')]);
+
+    expect(store.state.session?.queue).toHaveLength(2);
+  });
+});

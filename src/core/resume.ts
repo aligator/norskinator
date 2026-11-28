@@ -38,6 +38,7 @@ export function snapshotSession(session: SessionState, feedback: Feedback | null
     startedAt: session.startedAt,
     deckIds: session.deckIds,
     mode: session.mode,
+    practiceIds: session.practiceIds,
     feedback:
       feedback === null
         ? null
@@ -183,6 +184,7 @@ export function restoreSession(
       questionShownAt: now,
       deckIds: persisted.deckIds,
       mode: persisted.mode,
+      practiceIds: persisted.practiceIds,
     },
   };
 }

@@ -12,9 +12,12 @@ import { DEFAULT_SPECIES, buySpecies, sow, type GardenState, type SpeciesId } fr
 import { restoreSession, snapshotSession } from './resume.ts';
 import {
   buildPracticeSession,
+  buildTopUp,
   buildSession,
   canRequeue,
+  isPractice,
   requeue,
+  SESSION_SIZE,
   sessionOptions,
   shuffleOptions,
   shuffleTiles,
@@ -95,6 +98,8 @@ export interface SessionState {
   readonly questionShownAt: number;
   readonly deckIds: readonly string[];
   readonly mode: SessionMode;
+  /** Items of a review session that are free practice (the top-up); see `isPractice`. */
+  readonly practiceIds: readonly string[];
 }
 
 export interface AppState {
@@ -228,7 +233,17 @@ export class Store {
 
     // Nothing to review and no room for seeds still leaves something to practise.
     const mode = scheduled.length > 0 ? SessionMode.Review : SessionMode.Practice;
-    const picked = mode === SessionMode.Review ? scheduled : buildPracticeSession(pool, this.#state.cards, options);
+    let picked = scheduled;
+    let topUp: PlayableItem[] = [];
+
+    if (mode === SessionMode.Review) {
+      const taken = new Set(scheduled.map((item) => item.id));
+
+      topUp = buildTopUp(pool, this.#state.cards, taken, (options.sessionSize ?? SESSION_SIZE) - scheduled.length, this.#random);
+      picked = [...scheduled, ...topUp];
+    } else {
+      picked = buildPracticeSession(pool, this.#state.cards, options);
+    }
 
     const queue = picked.flatMap((item) => {
       const exercise = presentItem(item, this.#state.settings.taskWeights, this.#random);
@@ -264,6 +279,7 @@ export class Store {
         questionShownAt: now,
         deckIds: scope,
         mode,
+        practiceIds: topUp.map((item) => item.id),
       },
     });
   }
@@ -284,7 +300,7 @@ export class Store {
 
     const now = this.#now();
     const correct = isCorrect(exercise, given);
-    const practice = session.mode === SessionMode.Practice;
+    const practice = isPractice(session, exercise.id);
     const previous = this.#state.cards[exercise.id];
 
     // A right answer in a review session waits for the learner's own rating.
@@ -338,14 +354,20 @@ export class Store {
   /** Reviews the card, pays the answer and shows its feedback. */
   #settle(session: SessionState, exercise: Exercise, given: string, grade: Grade, now: number): void {
     const correct = grade !== Grade.Again;
-    const practice = session.mode === SessionMode.Practice;
+    const practice = isPractice(session, exercise.id);
 
     // Practice leaves the card alone: its plant neither grows nor wilts, and no seed is sown.
     const previous = this.#state.cards[exercise.id];
     const card = practice ? previous : review(previous ?? createCard(exercise.id, exercise.deckId, now), grade, now);
     const cards = practice || card === undefined ? this.#state.cards : { ...this.#state.cards, [exercise.id]: card };
     const garden = practice ? this.#state.garden : sow(this.#state.garden, exercise.id, this.#random);
-    const outcome = recordAnswer(this.#state.progress, correct, now, { cards, garden }, session.mode);
+    const outcome = recordAnswer(
+      this.#state.progress,
+      correct,
+      now,
+      { cards, garden },
+      practice ? SessionMode.Practice : SessionMode.Review,
+    );
     const progress = practice ? outcome.progress : countAgainstLimits(outcome.progress, previous, now);
 
     const plantBefore = plantOf(previous);

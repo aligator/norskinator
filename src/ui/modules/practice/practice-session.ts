@@ -9,7 +9,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { badgeById } from '../../../core/badges.ts';
 import { PlantChange, plantChange } from '../../../core/garden.ts';
 import { solutionText } from '../../../core/checker.ts';
-import { SessionMode } from '../../../core/session.ts';
+import { isPractice } from '../../../core/session.ts';
 import type { RatingOption } from '../../../core/srs.ts';
 import type { Feedback } from '../../../core/store.ts';
 import { ExerciseKind } from '../../../core/types.ts';
@@ -200,7 +200,7 @@ export class PracticeSession extends LitElement {
               .feedback=${feedback}
               .translationLanguage=${settings.translationLanguage}
               .dailyGoal=${store.state.progress.dailyGoal}
-              ?practice=${session.mode === SessionMode.Practice}
+              ?practice=${isPractice(session, feedback.exercise.id)}
               ?manualRating=${settings.manualRating}
               .speechRate=${settings.speechRate}
               @continue=${this.#continue}
@@ -435,8 +435,9 @@ export class PracticeSession extends LitElement {
       }
     }
 
+    const session = store.state.session;
     const news =
-      store.state.session?.mode === SessionMode.Practice
+      session !== null && isPractice(session, feedback.exercise.id)
         ? PRACTICE_PLANT_NEWS
         : plantNews(feedback.plantBefore, feedback.plantAfter);
 

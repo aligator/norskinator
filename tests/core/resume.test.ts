@@ -52,6 +52,7 @@ function persisted(overrides: Partial<PersistedSession> = {}): PersistedSession 
     startedAt: NOW - 60_000,
     deckIds: ['deck'],
     mode: SessionMode.Review,
+    practiceIds: [],
     feedback: null,
     ...overrides,
   };
@@ -97,6 +98,7 @@ describe('snapshotSession', () => {
       questionShownAt: NOW - 500,
       deckIds: ['deck'],
       mode: SessionMode.Practice,
+      practiceIds: ['b'],
     };
     const feedback: Feedback = {
       exercise: exercise('b'),

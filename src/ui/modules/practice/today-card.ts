@@ -25,8 +25,8 @@ import '../garden/plant-sprite.ts';
 
 const GROWN_STAGES = PLANT_STAGES.filter((stage) => stage !== PlantStage.Seed);
 
-/** «3 repetisjoner · 10 nye», leaving out a part that is zero. */
-function startSummary(due: number, fresh: number): string {
+/** «3 repetisjoner · 10 nye · 7 fri øving», leaving out a part that is zero. */
+function startSummary(due: number, fresh: number, practice: number): string {
   const parts: string[] = [];
 
   if (due > 0) {
@@ -35,6 +35,10 @@ function startSummary(due: number, fresh: number): string {
 
   if (fresh > 0) {
     parts.push(`${formatNumber(fresh)} ${fresh === 1 ? 'ny' : 'nye'}`);
+  }
+
+  if (practice > 0) {
+    parts.push(`${formatNumber(practice)} fri øving`);
   }
 
   return parts.join(' · ');
@@ -196,7 +200,7 @@ export class TodayCard extends LitElement {
     </a>`;
   }
 
-  #renderStart({ due, fresh, unseen, newLeft, heldBack }: SessionPreview): TemplateResult {
+  #renderStart({ due, fresh, practice, unseen, newLeft, heldBack }: SessionPreview): TemplateResult {
     const status = store.state.status;
 
     if (status === LoadStatus.Error) {
@@ -231,7 +235,7 @@ export class TodayCard extends LitElement {
     return html`
       <button class="button primary block cta" @click=${() => startSession(this)}>
         <span>Start økt</span>
-        <small>${startSummary(due, fresh)}</small>
+        <small>${startSummary(due, fresh, practice)}</small>
       </button>
     `;
   }

@@ -223,6 +223,7 @@ const SESSION: PersistedSession = {
   gardenStart: { b: { stage: PlantStage.Plant, wilted: false, growth: 0.25 } },
   startedAt: 1_000,
   deckIds: ['deck'],
+  practiceIds: ['b'],
   mode: SessionMode.Practice,
   feedback: {
     exerciseId: 'b',
@@ -600,7 +601,10 @@ describe('stored data of version 2', () => {
     expect(JSON.parse(JSON.stringify(parseState(JSON.stringify(V2_STATE))))).toEqual(expected);
   });
 
-  it('parses a session unchanged', () => {
-    expect(JSON.parse(JSON.stringify(parseSession(JSON.stringify(V2_SESSION))))).toEqual(V2_SESSION);
+  it('parses a session unchanged, plus the practice items added since', () => {
+    expect(JSON.parse(JSON.stringify(parseSession(JSON.stringify(V2_SESSION))))).toEqual({
+      ...V2_SESSION,
+      practiceIds: [],
+    });
   });
 });
