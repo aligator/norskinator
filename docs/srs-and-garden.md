@@ -28,8 +28,9 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
   easy, each with its next delay): `answer()` then only stores the pending
   rating in the feedback (`ratingOptions`, saved with the session), and the
   card is reviewed and the answer paid in `rate()`. Wrong answers are always
-  `again`; practice mode never asks. A wrong answer is re-asked once later in
-  the same session (`requeue`), which fits the one-minute first step.
+  `again`; practice mode never asks. A wrong answer is re-asked a few items
+  later in the same session (`requeue`) until it is answered right, which fits
+  the one-minute first step; the learner can always quit.
 - `buildSession` splits the slots between reviews and new items in proportion
   to what is available today (a backlog never keeps new items out, new items
   never crowd out reviews), then deals each kind round-robin across decks.

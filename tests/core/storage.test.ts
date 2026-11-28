@@ -214,7 +214,6 @@ const SESSION: PersistedSession = {
   xpEarned: 15,
   bestCombo: 1,
   badgesEarned: ['first-steps'],
-  requeuedIds: ['a'],
   completed: false,
   streakExtended: false,
   seedsSown: 1,
@@ -288,13 +287,12 @@ describe('parseSession', () => {
   });
 
   it('repairs counters instead of trusting them', () => {
-    const raw = JSON.stringify({ ...SESSION, answered: -2, correct: 9, requeuedIds: 'a' });
+    const raw = JSON.stringify({ ...SESSION, answered: -2, correct: 9 });
 
     const session = parseSession(raw);
 
     expect(session?.answered).toBe(0);
     expect(session?.correct).toBe(0);
-    expect(session?.requeuedIds).toEqual([]);
   });
 });
 
@@ -601,9 +599,11 @@ describe('stored data of version 2', () => {
     expect(JSON.parse(JSON.stringify(parseState(JSON.stringify(V2_STATE))))).toEqual(expected);
   });
 
-  it('parses a session unchanged, plus the practice items added since', () => {
+  it('parses a session with the practice items added and the re-queue list dropped since', () => {
+    const { requeuedIds: _dropped, ...kept } = V2_SESSION;
+
     expect(JSON.parse(JSON.stringify(parseSession(JSON.stringify(V2_SESSION))))).toEqual({
-      ...V2_SESSION,
+      ...kept,
       practiceIds: [],
     });
   });

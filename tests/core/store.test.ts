@@ -213,7 +213,7 @@ describe('Store', () => {
     expect(store.sessionFinished).toBe(true);
   });
 
-  it('requeues an exercise only once, however often it is missed', async () => {
+  it('asks a missed exercise again until it is answered right', async () => {
     const { store } = await createHarness([item('a')]);
     store.startSession();
 
@@ -227,12 +227,15 @@ describe('Store', () => {
 
     expect(store.state.feedback?.correct).toBe(false);
     expect(store.state.feedback?.grade).toBe(Grade.Again);
-    expect(store.state.session?.queue).toHaveLength(2);
+    expect(store.state.session?.queue).toHaveLength(3);
     expect(store.state.cards['a']?.failures).toBe(2);
 
     store.next();
+    store.answer('i');
+    store.next();
 
     expect(store.state.session?.completed).toBe(true);
+    expect(store.state.session?.queue).toHaveLength(3);
   });
 
   it('ignores a second answer while the feedback is showing', async () => {
@@ -436,7 +439,6 @@ describe('Store', () => {
       before.session?.queue.map((item) => item.id),
     );
     expect(revived.state.session?.options).toEqual(before.session?.options);
-    expect(revived.state.session?.requeuedIds).toEqual(before.session?.requeuedIds);
     expect(revived.state.session?.questionShownAt).toBe(later);
     expect(revived.state.feedback).toEqual(before.feedback);
   });
