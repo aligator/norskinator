@@ -28,8 +28,9 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
   easy, each with its next delay): `answer()` then only stores the pending
   rating in the feedback (`ratingOptions`, saved with the session), and the
   card is reviewed and the answer paid in `rate()`. Wrong answers are always
-  `again`; practice mode never asks. A wrong answer is re-asked once later in
-  the same session (`requeue`), which fits the one-minute first step.
+  `again`; practice mode never asks. A wrong answer is re-asked a few items
+  later in the same session (`requeue`) until it is answered right, which fits
+  the one-minute first step; the learner can always quit.
 - `buildSession` splits the slots between reviews and new items in proportion
   to what is available today (a backlog never keeps new items out, new items
   never crowd out reviews), then deals each kind round-robin across decks.
@@ -50,7 +51,8 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
   (nothing due, no room for new items today), the store starts a session in mode
   `practice` (`buildPracticeSession`): random known items, no card is
   reviewed, no seed sown, nothing counted against the limits, so plants neither grow nor wilt. A correct answer
-  pays only `PRACTICE_XP_CORRECT` (no combo bonus), but counts towards the
+  pays `PRACTICE_XP_CORRECT` (1) instead of the base 10, plus the same combo
+  bonus as a review (+1 per answer in the streak, up to +5), and counts towards the
   daily goal and its bonus; a completed practice session keeps the streak.
 - XP is pure gamification and only grows. The UI calls it money («kr», `formatMoney`);
   code and stored data keep the name `xp`. There are no levels; the badges

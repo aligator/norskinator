@@ -344,9 +344,10 @@ export function isPractice(session: PracticeScope, exerciseId: string): boolean 
 }
 
 /**
- * Re-inserts a failed exercise a few steps later in the same session. With
- * `before`, it never lands behind the first later item that matches, so a
- * missed scheduled item comes back ahead of the optional free practice.
+ * Re-inserts a failed exercise a few steps later in the same session; it keeps
+ * coming back until answered right. With `before`, it never lands behind the
+ * first later item that matches, so a missed scheduled item comes back ahead of
+ * the optional free practice.
  */
 export function requeue<Item>(
   queue: readonly Item[],
@@ -362,16 +363,6 @@ export function requeue<Item>(
   next.splice(position, 0, item);
 
   return next;
-}
-
-/** A failed exercise comes back this many times per session at most, so misses cannot grow the queue forever. */
-export const MAX_REQUEUES_PER_EXERCISE = 1;
-
-/** `requeuedIds` lists one entry per re-queue that already happened in the session. */
-export function canRequeue(requeuedIds: readonly string[], exerciseId: string): boolean {
-  const count = requeuedIds.filter((id) => id === exerciseId).length;
-
-  return count < MAX_REQUEUES_PER_EXERCISE;
 }
 
 /**

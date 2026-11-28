@@ -575,7 +575,6 @@ export interface PersistedSession {
   readonly xpEarned: number;
   readonly bestCombo: number;
   readonly badgesEarned: readonly string[];
-  readonly requeuedIds: readonly string[];
   readonly completed: boolean;
   readonly streakExtended: boolean;
   readonly seedsSown: number;
@@ -739,7 +738,6 @@ export function parseSession(raw: string | null): PersistedSession | null {
     xpEarned: readCount(parsed['xpEarned']),
     bestCombo: readCount(parsed['bestCombo']),
     badgesEarned: readStringArray(parsed['badgesEarned']),
-    requeuedIds: readStringArray(parsed['requeuedIds']),
     completed: readBoolean(parsed['completed'], false),
     streakExtended: readBoolean(parsed['streakExtended'], false),
     seedsSown: readCount(parsed['seedsSown']),
