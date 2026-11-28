@@ -39,6 +39,7 @@ export function snapshotSession(session: SessionState, feedback: Feedback | null
     deckIds: session.deckIds,
     mode: session.mode,
     practiceIds: session.practiceIds,
+    planCompleted: session.planCompleted,
     feedback:
       feedback === null
         ? null
@@ -185,6 +186,7 @@ export function restoreSession(
       deckIds: persisted.deckIds,
       mode: persisted.mode,
       practiceIds: persisted.practiceIds,
+      planCompleted: persisted.planCompleted,
     },
   };
 }

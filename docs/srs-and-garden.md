@@ -42,7 +42,9 @@ Read this before changing scheduling (FSRS), daily limits, sessions, ratings, th
 - A scheduled session shorter than `sessionSize` is topped up with free
   practice (`buildTopUp`): known items not already in the session. They are
   stored as `practiceIds` and answered like a practice session (`isPractice`):
-  no card review, no daily room used, practice reward.
+  no card review, no daily room used, practice reward. The session counts for
+  the streak as soon as its scheduled part is done (`planCompleted`); the rest is
+  optional, so quitting there keeps the streak.
 - There is always something to practise. When `buildSession` finds nothing
   (nothing due, no room for new items today), the store starts a session in mode
   `practice` (`buildPracticeSession`): random known items, no card is

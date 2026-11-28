@@ -100,6 +100,8 @@ export interface SessionState {
   readonly mode: SessionMode;
   /** Items of a review session that are free practice (the top-up); see `isPractice`. */
   readonly practiceIds: readonly string[];
+  /** The scheduled part is done and counted for the streak; only free practice is left. */
+  readonly planCompleted: boolean;
 }
 
 export interface AppState {
@@ -280,6 +282,7 @@ export class Store {
         deckIds: scope,
         mode,
         practiceIds: topUp.map((item) => item.id),
+        planCompleted: false,
       },
     });
   }
@@ -432,6 +435,15 @@ export class Store {
       return;
     }
 
+    // Only free practice is left: the scheduled part counts as the session, the rest is optional.
+    const onlyPracticeLeft = session.queue.slice(index).every((exercise) => isPractice(session, exercise.id));
+
+    if (onlyPracticeLeft && !session.planCompleted && session.mode === SessionMode.Review) {
+      this.#countSession(session, index);
+
+      return;
+    }
+
     this.#patch({
       feedback: null,
       session: {
@@ -443,7 +455,37 @@ export class Store {
     });
   }
 
+  /** The scheduled part is done: count the session and carry on with free practice. */
+  #countSession(session: SessionState, index: number): void {
+    const { cards, garden } = this.#state;
+    const outcome = recordSessionCompleted(this.#state.progress, this.#now(), { cards, garden });
+
+    this.#patch({
+      feedback: null,
+      progress: outcome.progress,
+      session: {
+        ...session,
+        index,
+        options: this.#optionsFor(session.queue[index]!),
+        questionShownAt: this.#now(),
+        planCompleted: true,
+        streakExtended: outcome.streakExtended,
+        badgesEarned: [...session.badgesEarned, ...outcome.newBadges],
+      },
+    });
+
+    this.#persist();
+  }
+
   #complete(session: SessionState, index: number): void {
+    // The scheduled part was counted when it ended; counting again would clear the streak banner.
+    if (session.planCompleted) {
+      this.#patch({ feedback: null, session: { ...session, index, completed: true } });
+      this.#persist();
+
+      return;
+    }
+
     const { cards, garden } = this.#state;
     const outcome = recordSessionCompleted(this.#state.progress, this.#now(), { cards, garden });
 

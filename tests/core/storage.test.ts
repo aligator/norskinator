@@ -224,6 +224,7 @@ const SESSION: PersistedSession = {
   startedAt: 1_000,
   deckIds: ['deck'],
   practiceIds: ['b'],
+  planCompleted: false,
   mode: SessionMode.Practice,
   feedback: {
     exerciseId: 'b',
@@ -605,6 +606,7 @@ describe('stored data of version 2', () => {
     expect(JSON.parse(JSON.stringify(parseSession(JSON.stringify(V2_SESSION))))).toEqual({
       ...V2_SESSION,
       practiceIds: [],
+      planCompleted: false,
     });
   });
 });

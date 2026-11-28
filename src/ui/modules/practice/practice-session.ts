@@ -77,6 +77,14 @@ export class PracticeSession extends LitElement {
         flex: 1;
       }
 
+      .plan-done {
+        margin: 0;
+        padding: var(--sp-2) var(--sp-4);
+        font-size: var(--fs-sm);
+        text-align: center;
+        color: var(--flame);
+      }
+
       .quit {
         display: grid;
         gap: var(--sp-3);
@@ -170,6 +178,9 @@ export class PracticeSession extends LitElement {
         ?inert=${this.confirmingQuit}
         @quit=${this.#askQuit}
       ></session-top-bar>
+      ${session.planCompleted
+        ? html`<p class="plan-done">Dagens økt er fullført. Resten er fri øving, du kan avslutte når du vil.</p>`
+        : nothing}
       <h2 class="sr-only" tabindex="-1" id="question-heading">
         Oppgave ${session.index + 1} av ${session.queue.length}
       </h2>
