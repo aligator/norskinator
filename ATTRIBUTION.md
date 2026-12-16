@@ -9,12 +9,15 @@ keeps its own license:
 
 | Part | License | Where |
 | --- | --- | --- |
-| Tatoeba sentences and generated exercises | CC BY 2.0 FR | `src/decks/prepositions/tatoeba.json` |
+| Tatoeba sentences and generated exercises | CC BY 2.0 FR (a few sentences CC0 1.0) | `src/decks/prepositions/tatoeba.json`, `src/decks/adjectives/tatoeba.json`, `src/decks/word-order/tatoeba.json` |
 | Fonts (Literata, Atkinson Hyperlegible) | SIL OFL 1.1 | bundled via Fontsource |
 | Lit | BSD-3-Clause | bundled into the app's JavaScript |
+| ts-fsrs | MIT | bundled into the app's JavaScript |
+| workbox-window | MIT | bundled into the app's JavaScript |
 
-All of these are compatible with distributing the app under the AGPL: Lit is
-GPL-compatible, the fonts ship as separate files (an aggregate under the OFL),
+All of these are compatible with distributing the app under the AGPL: Lit
+(BSD-3-Clause), ts-fsrs and workbox-window (MIT) are GPL-compatible, the fonts
+ship as separate files (an aggregate under the OFL),
 and the sentence data stays a separately licensed work. The notices on this
 page must be kept.
 
@@ -63,6 +66,33 @@ Atkinson Hyperlegible was designed for the Braille Institute of America.
   Copyright (c) 2017 Google LLC. Licensed under the
   [BSD 3-Clause License](https://github.com/lit/lit/blob/main/LICENSE).
   Its license comments are preserved in the built JavaScript.
+- **ts-fsrs** (`ts-fsrs`) — Copyright (c) 2026 Open Spaced Repetition.
+  Licensed under the MIT License, reproduced below.
+- **workbox-window** (`workbox-window`) — Copyright 2018 Google LLC.
+  Licensed under the MIT License, reproduced below.
+
+### MIT License (ts-fsrs, workbox-window)
+
+Copyright (c) 2026 Open Spaced Repetition (ts-fsrs)  
+Copyright 2018 Google LLC (workbox-window)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 Build tools (Vite, TypeScript, Vitest, …) are development dependencies only and
 are not shipped with the app.
