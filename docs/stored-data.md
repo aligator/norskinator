@@ -61,7 +61,8 @@ out: it is disposable and unversioned, and an import removes it.
 Import replaces everything, or nothing if the file is rejected or a write
 fails. It reads `data.state` through `parseState`, so it migrates like stored
 data does. It rejects what `parseState` would silently lose: a card that does
-not parse, or an unknown species (added by a newer build).
+not parse or has an unknown phase, or an unknown species (added by a newer
+build). It also rejects a day in `progress` that is not `YYYY-MM-DD`.
 
 - **Bumping `STATE_VERSION`** needs nothing extra here: the `MIGRATIONS` step
   also upgrades old files, and older builds reject the new ones. Keep every

@@ -47,12 +47,19 @@ const SUMMARY_ROWS: readonly SummaryRow[] = [
   { label: 'Svar totalt', value: (summary) => formatNumber(summary.answers) },
   { label: 'Penger', value: (summary) => formatMoney(summary.money) },
   { label: 'Rekke', value: (summary) => pluralDays(summary.streakDays) },
-  {
-    label: 'Sist øvd',
-    value: (summary) =>
-      summary.lastActiveDay === null ? 'aldri' : formatFullDate(Date.parse(`${summary.lastActiveDay}T00:00:00`)),
-  },
+  { label: 'Sist øvd', value: (summary) => formatDay(summary.lastActiveDay) },
 ];
+
+/** The data stored here may be hand-edited; the date formatter throws on what it cannot read. */
+function formatDay(day: string | null): string {
+  if (day === null) {
+    return 'aldri';
+  }
+
+  const timestamp = Date.parse(`${day}T00:00:00`);
+
+  return Number.isNaN(timestamp) ? 'ukjent' : formatFullDate(timestamp);
+}
 
 function download(fileName: string, content: string): void {
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));

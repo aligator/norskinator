@@ -267,6 +267,8 @@ describe('files that are rejected', () => {
     ['empty progress', envelope({}, { progress: {} }), BackupError.Malformed],
     ['cards as a list', envelope({}, { cards: [] }), BackupError.Malformed],
     ['one broken card', envelope({}, { cards: { good: card, broken: {} } }), BackupError.Malformed],
+    ['an unknown card phase', envelope({}, { cards: { odd: { ...card, phase: 'mastered' } } }), BackupError.Malformed],
+    ['a day that is no date', envelope({}, { progress: { xp: 1, lastActiveDay: 'i går' } }), BackupError.Malformed],
     ['a broken garden', envelope({}, { garden: { unlocked: SpeciesId.Apple } }), BackupError.Malformed],
   ])('%s', (_name, text, error) => {
     expect(errorOf(text)).toBe(error);

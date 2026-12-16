@@ -9,6 +9,7 @@
 import { isEnumValue } from './enums.ts';
 import { currentStreak, dayKey } from './gamification.ts';
 import { SpeciesId, spendableXp } from './species.ts';
+import { CardPhase } from './srs.ts';
 import {
   SEEN_BADGES_KEY,
   SESSION_STORAGE_KEY,
@@ -16,6 +17,7 @@ import {
   STATE_VERSION,
   STORAGE_KEY,
   TOUR_DONE_KEY,
+  migrate,
   parseState,
   type PersistedState,
   type StorageLike,
@@ -130,15 +132,32 @@ function failed(error: BackupError): ParsedBackup {
   return { ok: false, error };
 }
 
+/** The fields of `Progress` that hold a local day. */
+const DAY_FIELDS = ['lastActiveDay', 'lastSessionDay', 'goalReachedDay', 'limitsDay'] as const;
+
+/** Absent and null mean "never"; anything else has to be a date the app can read. */
+function isDay(value: unknown): boolean {
+  if (value === undefined || value === null) {
+    return true;
+  }
+
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+}
+
 /**
- * `parseState` repairs what it can and drops the rest. For a file that would
- * silently lose progress, so every card and species has to survive it. An
- * unknown species was added by a newer build without a version bump.
+ * `parseState` repairs what it can and drops or resets the rest. For a file
+ * that would silently lose progress, so every card, phase and species has to
+ * survive it. An unknown species was added by a newer build without a version
+ * bump. `raw` is already migrated, so it is in the current shape.
  */
 function lossOf(raw: Record<string, unknown>, parsed: PersistedState): BackupError | null {
-  const cards = raw['cards'] as Record<string, unknown>;
+  const cards = Object.values(raw['cards'] as Record<string, unknown>);
 
-  if (Object.keys(parsed.cards).length !== Object.keys(cards).length) {
+  if (Object.keys(parsed.cards).length !== cards.length) {
+    return BackupError.Malformed;
+  }
+
+  if (!cards.every((card) => isObject(card) && isEnumValue(CardPhase, card['phase']))) {
     return BackupError.Malformed;
   }
 
@@ -205,6 +224,10 @@ export function parseBackup(text: string): ParsedBackup {
     return failed(BackupError.Malformed);
   }
 
+  if (!DAY_FIELDS.every((field) => isDay(progress[field]))) {
+    return failed(BackupError.Malformed);
+  }
+
   const seenBadges = data['seenBadges'];
   const tourDone = data['tourDone'];
   const shopTourDone = data['shopTourDone'];
@@ -214,14 +237,14 @@ export function parseBackup(text: string): ParsedBackup {
   }
 
   let parsed: PersistedState;
+  let loss: BackupError | null;
 
   try {
     parsed = parseState(JSON.stringify(state));
+    loss = lossOf(migrate(state, file['stateVersion']), parsed);
   } catch {
     return failed(BackupError.Malformed);
   }
-
-  const loss = lossOf(state, parsed);
 
   if (loss !== null) {
     return failed(loss);
