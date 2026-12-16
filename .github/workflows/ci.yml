@@ -90,7 +90,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+            SOURCE_URL=https://github.com/aligator/norskinator
             APP_VERSION=${{ steps.version.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -146,5 +146,5 @@ jobs:
           # The docker driver cannot produce provenance attestations.
           provenance: false
           build-args: |
-            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+            SOURCE_URL=https://github.com/aligator/norskinator
             APP_VERSION=${{ github.ref_name }}

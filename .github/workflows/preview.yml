@@ -63,5 +63,5 @@ jobs:
           # The docker driver cannot produce provenance attestations.
           provenance: false
           build-args: |
-            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+            SOURCE_URL=https://github.com/aligator/norskinator
             APP_VERSION=${{ steps.meta.outputs.tag }}
