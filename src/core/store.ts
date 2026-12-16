@@ -4,6 +4,7 @@
  * Framework-free on purpose: Lit components subscribe through a controller,
  * but the rules live here and can be driven from tests without a DOM.
  */
+import { BackupError, createBackup, writeBackup, type Backup, type BackupData } from './backup.ts';
 import { isCorrect } from './checker.ts';
 import { unlockBadges } from './badges.ts';
 import { clampDailyGoal, recordAnswer, recordSessionCompleted, type Progress } from './gamification.ts';
@@ -593,6 +594,47 @@ export class Store {
     }
   }
 
+  /**
+   * Everything a backup file holds, taken from memory so that it is complete
+   * even while a write is pending or the storage is unavailable. Null when a
+   * newer build owns the stored data, which this one could only copy in part.
+   */
+  exportBackup(appVersion: string): Backup | null {
+    if (this.#hasNewerData()) {
+      this.#patch({ newerVersionStored: true });
+
+      return null;
+    }
+
+    return createBackup(this.#snapshot(), this.#storage, appVersion, this.#now());
+  }
+
+  /**
+   * Replaces all stored data and the state in memory with a parsed backup, and
+   * drops the running session: it belongs to the replaced cards. Returns why
+   * nothing was changed, or null on success.
+   */
+  importBackup(data: BackupData): BackupError | null {
+    if (this.#hasNewerData()) {
+      this.#patch({ newerVersionStored: true });
+
+      return BackupError.NewerStored;
+    }
+
+    // A failed import keeps what the learner has now, the latest answer included.
+    this.flush();
+
+    if (!writeBackup(data, this.#storage)) {
+      return BackupError.WriteFailed;
+    }
+
+    this.#pendingResume = null;
+    this.#patch({ session: null, feedback: null });
+    this.reloadFromStorage();
+
+    return null;
+  }
+
   /** Flushes a pending debounce, e.g. when the tab is being hidden. */
   flush(): void {
     if (this.#persistTimer === null) {
@@ -757,14 +799,16 @@ export class Store {
       return;
     }
 
-    const snapshot: PersistedState = {
+    saveState(this.#snapshot(), this.#storage);
+  }
+
+  #snapshot(): PersistedState {
+    return {
       version: INITIAL_STATE.version,
       progress: this.#state.progress,
       cards: this.#state.cards,
       settings: this.#state.settings,
       garden: this.#state.garden,
     };
-
-    saveState(snapshot, this.#storage);
   }
 }

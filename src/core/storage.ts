@@ -17,6 +17,11 @@ import { ExerciseKind } from './types.ts';
 export const STORAGE_KEY = 'norskinator.state';
 export const STATE_VERSION = 2;
 
+/** UI-only memory, kept apart from the progress so that a reset leaves the tours done. */
+export const SEEN_BADGES_KEY = 'norskinator.seenBadges';
+export const TOUR_DONE_KEY = 'norskinator.tourDone';
+export const SHOP_TOUR_DONE_KEY = 'norskinator.shopTourDone';
+
 export enum TranslationLanguage {
   German = 'de',
   English = 'en',

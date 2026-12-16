@@ -243,7 +243,8 @@ export class AppRoot extends LitElement {
   #renderShopTour(immersive: boolean): TemplateResult | typeof nothing {
     const { status, progress, garden } = store.state;
 
-    if (immersive || this.touring || this.#shopTourSeen || status !== LoadStatus.Ready || this.route === 'hage/butikk') {
+    // Read again while unseen: an imported backup may say the tour was done.
+    if (immersive || this.touring || this.#shopTourSeen || shopTourDone() || status !== LoadStatus.Ready || this.route === 'hage/butikk') {
       return nothing;
     }
 
@@ -300,6 +301,10 @@ export class AppRoot extends LitElement {
 
       case 'innstillinger/visning': {
         return html`<settings-display-page></settings-display-page>`;
+      }
+
+      case 'innstillinger/data': {
+        return html`<settings-data-page></settings-data-page>`;
       }
 
       case 'innstillinger/om': {

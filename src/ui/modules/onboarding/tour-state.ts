@@ -3,9 +3,7 @@
  * learner's progress: resetting progress should not replay the introduction.
  */
 
-const TOUR_DONE_KEY = 'norskinator.tourDone';
-
-const SHOP_TOUR_DONE_KEY = 'norskinator.shopTourDone';
+import { SHOP_TOUR_DONE_KEY, TOUR_DONE_KEY } from '../../../core/storage.ts';
 
 export const TOUR_REQUESTED_EVENT = 'tour-requested';
 

@@ -2,6 +2,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 
 import { BADGES, BADGE_CATEGORY_LABELS, BadgeCategory, badgeById, type Badge } from '../../../core/badges.ts';
+import { SEEN_BADGES_KEY } from '../../../core/storage.ts';
 import { lockIcon } from '../../components/icons.ts';
 import { sharedStyles } from '../../components/styles/shared.ts';
 import { StoreController, store } from '../shared/store.ts';
@@ -9,9 +10,6 @@ import { StoreController, store } from '../shared/store.ts';
 import './badge-medal.ts';
 
 const BADGE_CATEGORIES: readonly BadgeCategory[] = [BadgeCategory.Garden, BadgeCategory.Money, BadgeCategory.Practice];
-
-/** UI-only memory of which badges the learner has already looked at. */
-const SEEN_BADGES_KEY = 'norskinator.seenBadges';
 
 function readSeenBadges(): Set<string> {
   try {

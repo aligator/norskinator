@@ -27,6 +27,7 @@ export class SettingsPage extends LitElement {
           hint="Oppgavetyper, oversettelse, økt og dagsmål"
         ></ui-nav-row>
         <ui-nav-row href="#innstillinger/visning" label="Utseende og lyd" hint="Tema, lydeffekter og opplesing"></ui-nav-row>
+        <ui-nav-row href="#innstillinger/data" label="Sikkerhetskopi" hint="Eksporter og importer dataene dine"></ui-nav-row>
         <ui-nav-row href="#innstillinger/om" label="Om appen" hint="Versjon, lisenser og personvern"></ui-nav-row>
       </nav>
       <reset-progress></reset-progress>

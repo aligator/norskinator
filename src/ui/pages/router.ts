@@ -12,6 +12,7 @@ export type Route =
   | 'innstillinger'
   | 'innstillinger/ovelse'
   | 'innstillinger/visning'
+  | 'innstillinger/data'
   | 'innstillinger/om'
   | 'impressum';
 
@@ -25,6 +26,7 @@ const ROUTES: readonly Route[] = [
   'innstillinger',
   'innstillinger/ovelse',
   'innstillinger/visning',
+  'innstillinger/data',
   'innstillinger/om',
   'impressum',
 ];
@@ -40,6 +42,7 @@ export const ROUTE_TITLES: Readonly<Record<Route, string>> = {
   innstillinger: 'Innstillinger',
   'innstillinger/ovelse': 'Øving',
   'innstillinger/visning': 'Utseende og lyd',
+  'innstillinger/data': 'Sikkerhetskopi',
   'innstillinger/om': 'Om appen',
   impressum: 'Impressum og personvern',
 };

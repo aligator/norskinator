@@ -60,6 +60,13 @@ export function formatDate(timestamp: number): string {
   return dateFormat.format(timestamp);
 }
 
+const dayFormat = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** «14. oktober 2026». */
+export function formatFullDate(timestamp: number): string {
+  return dayFormat.format(timestamp);
+}
+
 export function pluralTimes(count: number): string {
   return count === 1 ? '1 gang' : `${formatNumber(count)} ganger`;
 }

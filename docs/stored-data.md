@@ -37,3 +37,39 @@ localStorage, so every deploy must keep it readable:
   learner's progress unless a migration copies the old key first.
 - The running session is stored separately (`norskinator.session`) and resumed
   after a reload.
+
+## Backup files (export and import)
+
+Innstillinger → Sikkerhetskopi writes and reads
+`norskinator-backup-YYYY-MM-DD.json` (`src/core/backup.ts`):
+
+```json
+{
+  "format": "norskinator-backup",
+  "formatVersion": 1,
+  "stateVersion": 2,
+  "appVersion": "1.0.0",
+  "exportedAt": "2026-01-15T10:00:00.000Z",
+  "data": { "state": {}, "seenBadges": [], "tourDone": true, "shopTourDone": false }
+}
+```
+
+`data.state` is the content of `norskinator.state`; the other three fields are
+the keys of the same name. The running session (`norskinator.session`) is left
+out: it is disposable and unversioned, and an import removes it.
+
+Import replaces everything, or nothing if the file is rejected or a write
+fails. It reads `data.state` through `parseState`, so it migrates like stored
+data does. It rejects what `parseState` would silently lose: a card that does
+not parse, or an unknown species (added by a newer build).
+
+- **Bumping `STATE_VERSION`** needs nothing extra here: the `MIGRATIONS` step
+  also upgrades old files, and older builds reject the new ones. Keep every
+  step, since a file can be arbitrarily old.
+- **Bump `BACKUP_VERSION`** only when the envelope changes, and keep reading
+  the earlier one.
+- **A new localStorage key** with learner data goes into `BackupData`,
+  `createBackup`, `parseBackup` (with a default for files without it) and
+  `writeBackup`.
+- An **additive** field has no version bump, so an older build drops it on
+  import.
